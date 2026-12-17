@@ -40,7 +40,9 @@ Write-Host '== jpackage: app-image ==' -ForegroundColor Cyan
 if (Test-Path (Join-Path $dist 'ProcessTimer')) { Remove-Item (Join-Path $dist 'ProcessTimer') -Recurse -Force }
 & "$Jdk\bin\jpackage.exe" --type app-image --name ProcessTimer --app-version $Version `
     --input $input --main-jar ProcessTimer.jar --main-class ProcessTimer `
-    --runtime-image $runtime --dest $dist @iconArgs
+    --runtime-image $runtime --dest $dist @iconArgs `
+    --vendor 'ZimSoft' --description 'Process Timer - closes chosen apps when the timer ends' `
+    --copyright 'ZimSoft'
 if ($LASTEXITCODE -ne 0) { throw 'jpackage упал' }
 
 if ($Install) {
