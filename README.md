@@ -21,19 +21,26 @@
 
 ## Установка
 
-1. Запусти `ProcessTimer-2.0.0.exe`.
+1. Запусти `ProcessTimer-2.0.1.exe`.
 2. Мастер: папка установки (по умолчанию `C:\Apps\ProcessTimer`), галочка автозагрузки.
 3. Готово — ярлык на рабочем столе и в меню Пуск.
 
 Тихая установка только MSI (без перезагрузки):
 
 ```cmd
-msiexec /i ProcessTimer-2.0.0.msi /qb REBOOT=ReallySuppress
+msiexec /i ProcessTimer-2.0.1.msi /qb REBOOT=ReallySuppress
 ```
 
 Перед установкой/обновлением закрой запущенный Process Timer — иначе MSI не сможет заменить файлы и попросит перезагрузку.
 
 Требования: Windows 10 / 11 x64.
+
+## Что нового
+
+### 2.0.1
+
+- Исправлен запуск при входе в Windows: `ProcessTimer.vbs` больше не падает с ошибкой «Invalid character, Line 1» (скрипт сохранён в чистом ASCII без BOM — Windows Script Host не понимает UTF-8 BOM).
+- Автозагрузка теперь действительно стартует приложение при логоне.
 
 ## Использование
 
@@ -63,7 +70,7 @@ msiexec /i ProcessTimer-2.0.0.msi /qb REBOOT=ReallySuppress
 # 1. приложение: javac -> jar -> jlink -> app-image (dist\ProcessTimer)
 .\build.ps1
 
-# 2. установщик: MSI с мастером + exe-обёртка (dist\ProcessTimer-2.0.0.exe)
+# 2. установщик: MSI с мастером + exe-обёртка (dist\ProcessTimer-2.0.1.exe)
 powershell -File setup\build-setup.ps1
 
 # иконка (многоразмерный icon.ico), если менял дизайн

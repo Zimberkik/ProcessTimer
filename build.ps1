@@ -6,7 +6,7 @@ param(
     [switch]$Install,
     [string]$Jdk = 'C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot',
     [string]$AppDir = 'C:\Apps\ProcessTimer',
-    [string]$Version = '2.0.0'
+    [string]$Version = '2.0.1'
 )
 
 $ErrorActionPreference = 'Stop'

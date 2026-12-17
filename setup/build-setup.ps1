@@ -1,7 +1,7 @@
 ﻿# ProcessTimer — установщик (WiX): сначала MSI (мастер с галочкой автозагрузки), потом exe-обёртка Burn.
-# Запуск:  powershell -File setup\build-setup.ps1  [-Version 2.0.0]
+# Запуск:  powershell -File setup\build-setup.ps1  [-Version 2.0.1]
 param(
-    [string]$Version = '2.0.0',
+    [string]$Version = '2.0.1',
     [string]$Jdk = 'C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot'
 )
 
