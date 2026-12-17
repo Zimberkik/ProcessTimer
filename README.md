@@ -4,7 +4,7 @@
 
 *Three independent timers in one window. Pick processes, start a timer — when it ends, the chosen apps are closed gently.*
 
-![Process Timer 2.0](docs/screenshot.png)
+![Process Timer 2.0](https://raw.githubusercontent.com/Zimberkik/ProcessTimer/main/docs/screenshot.png)
 
 ## Возможности
 
