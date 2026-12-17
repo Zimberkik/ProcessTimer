@@ -1,0 +1,12 @@
+﻿dist/
+build/
+runtime/
+setup/stage/
+setup/obj/
+setup/tmp/
+setup/out/
+tools/wix/
+tools/wix314-binaries.zip
+test/out/
+backup-app-*/
+*.log

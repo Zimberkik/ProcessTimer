@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+
+  <!-- Process Timer 2.0.0 — MSI с кастомным диалогом автозагрузки.
+       Собирается через setup\build-setup.ps1, оборачивается в exe (bundle.wxs). -->
+
+  <Product Id="*"
+           Name="Process Timer"
+           Language="1049"
+           Version="$(var.Version)"
+           Manufacturer="ZimSoft"
+           UpgradeCode="8C4B1E52-4D7A-4C31-9F6B-2A7C5D9E4B10">
+
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
+    <MajorUpgrade DowngradeErrorMessage="Более новая версия Process Timer уже установлена." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="PTIcon" SourceFile="icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PTIcon" />
+    <!-- прячем сам MSI из списка программ: там живёт только exe-установщик (bundle) -->
+    <Property Id="ARPSYSTEMCOMPONENT" Value="1" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Zimberkik/ProcessTimer" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
+    <Property Id="WixUILicenseRtf" Value="license.rtf" />
+
+    <!-- галочка «автозагрузка» в окне установщика, по умолчанию включена -->
+    <Property Id="AUTOSTART" Value="1" Secure="yes" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="APPSROOT" Name="Apps">
+        <Directory Id="INSTALLDIR" Name="ProcessTimer" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="AppMenuDir" Name="ZimSoft" />
+      </Directory>
+      <Directory Id="DesktopFolder" />
+    </Directory>
+
+    <Feature Id="Main" Title="Process Timer" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="Cleanup" />
+    </Feature>
+
+    <!-- отдельная фича: ставится только если галочка автозагрузки включена -->
+    <Feature Id="Autostart" Title="Автозагрузка" Level="1" Absent="allow">
+      <ComponentRef Id="AutostartComp" />
+      <Condition Level="0">AUTOSTART &lt;&gt; "1"</Condition>
+    </Feature>
+
+    <UI>
+      <UIRef Id="WixUI_InstallDir" />
+
+      <Dialog Id="AutostartDlg" Width="370" Height="270" Title="Process Timer — автозагрузка">
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="330" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="{\WixUI_Font_Title}Автозагрузка" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="320" Height="30" Transparent="yes" NoPrefix="yes"
+                 Text="Process Timer живёт в трее. Можно запускать его автоматически при входе в Windows." />
+        <Control Id="BannerLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="AutostartCheck" Type="CheckBox" X="20" Y="70" Width="330" Height="17"
+                 Property="AUTOSTART" CheckBoxValue="1"
+                 Text="Запускать Process Timer при входе в Windows" />
+        <Control Id="Hint" Type="Text" X="20" Y="95" Width="330" Height="30" Transparent="yes" NoPrefix="yes"
+                 Text="Если выключить — программа запускается только вручную (из меню Пуск или с рабочего стола)." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)" />
+      </Dialog>
+
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="AutostartDlg" Order="2">1</Publish>
+      <Publish Dialog="AutostartDlg" Control="Back" Event="NewDialog" Value="InstallDirDlg">1</Publish>
+      <Publish Dialog="AutostartDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="AutostartDlg" Control="Cancel" Event="SpawnDialog" Value="CancelDlg">1</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="AutostartDlg" Order="2">1</Publish>
+    </UI>
+
+  </Product>
+
+  <Fragment>
+    <Component Id="Cleanup" Directory="INSTALLDIR" Guid="D14C7F52-8A3E-4B96-9C27-1E5F6B8D3A77">
+      <RemoveFolder Id="RemoveINSTALLDIR" Directory="INSTALLDIR" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\ZimSoft\ProcessTimer" Name="install" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="StartMenuShortcut" Directory="AppMenuDir" Guid="3E1A9C77-1B24-4D8E-9A61-7C0F2B5D8E33">
+      <Shortcut Id="StartMenuLnk" Name="Process Timer"
+                Description="Process Timer — закрывает приложения по таймеру"
+                Target="[INSTALLDIR]ProcessTimer.exe" WorkingDirectory="INSTALLDIR" />
+      <RemoveFolder Id="RemoveAppMenuDir" Directory="AppMenuDir" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\ZimSoft\ProcessTimer" Name="menu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="A57F2D18-93C4-4E0B-8F72-6B1D3E9C4A55">
+      <Shortcut Id="DesktopLnk" Name="Process Timer"
+                Description="Process Timer — закрывает приложения по таймеру"
+                Target="[INSTALLDIR]ProcessTimer.exe" WorkingDirectory="INSTALLDIR" />
+      <RegistryValue Root="HKCU" Key="Software\ZimSoft\ProcessTimer" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- ставится только если включена фича Autostart -->
+    <Component Id="AutostartComp" Directory="INSTALLDIR" Guid="C93B6E41-7F2D-4A85-8B10-5D4E7A2C9F66">
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                     Name="ProcessTimer" Type="string"
+                     Value="wscript.exe &quot;[INSTALLDIR]ProcessTimer.vbs&quot;" KeyPath="yes" />
+    </Component>
+  </Fragment>
+
+</Wix>

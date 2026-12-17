@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:bal="http://schemas.microsoft.com/wix/BalExtension">
+
+  <!-- Один exe-установщик: внутри MSI, показываем его мастер (там галочка автозагрузки). -->
+  <Bundle Name="Process Timer"
+          Version="$(var.Version)"
+          Manufacturer="ZimSoft"
+          UpgradeCode="B6D2F8A0-5C31-4E7D-A9B4-3F1C8E6D2071"
+          IconSourceFile="icon.ico">
+
+    <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.HyperlinkLicense">
+      <bal:WixStandardBootstrapperApplication
+          LicenseUrl=""
+          SuppressOptionsUI="yes"
+          ShowVersion="yes" />
+    </BootstrapperApplicationRef>
+
+    <Chain>
+      <MsiPackage Id="ProcessTimerMsi"
+                  SourceFile="$(var.MsiPath)"
+                  DisplayInternalUI="yes"
+                  Vital="yes" />
+    </Chain>
+
+  </Bundle>
+
+</Wix>
