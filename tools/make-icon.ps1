@@ -5,7 +5,7 @@ param([string]$Out = (Join-Path (Split-Path $PSScriptRoot -Parent) 'icon.ico'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
-$green  = [System.Drawing.Color]::FromArgb(255, 0x3D, 0xDC, 0x84)
+$green  = [System.Drawing.Color]::FromArgb(255, 0xFF, 0x9A, 0x3C)   # оранжевый — цвет иконки (exe + трей)
 $white  = [System.Drawing.Color]::FromArgb(255, 0xED, 0xF2, 0xF4)
 $bgTop  = [System.Drawing.Color]::FromArgb(255, 0x22, 0x28, 0x34)
 $bgBot  = [System.Drawing.Color]::FromArgb(255, 0x14, 0x16, 0x1D)

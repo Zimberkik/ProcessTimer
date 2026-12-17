@@ -62,6 +62,7 @@ public class ProcessTimer {
     private static final Color PURPLE  = new Color(0xA06BFF);
     private static final Color AMBER   = new Color(0xFFB86B);
     private static final Color RED     = new Color(0xFF5C68);
+    private static final Color ICON    = new Color(0xFF9A3C);   // оранжевый — цвет иконки (exe + трей), в UI акцент остаётся зелёным
     private static final Color[] ACCENT = {GREEN, PURPLE, AMBER};
 
     private static final String FF = "Segoe UI";
@@ -96,6 +97,9 @@ public class ProcessTimer {
     private int hudX = 100, hudY = 100;
     private boolean hudOn = false;
     private Point hudDrag = null;
+
+    private Pill hudBtn;                       // кнопка HUD в шапке — синхронизируется с галочкой в трее
+    private CheckboxMenuItem hudTrayItem;      // галочка «HUD» в меню трея
 
     private TrayIcon tray;
     private boolean soundOn = true;
@@ -392,18 +396,11 @@ public class ProcessTimer {
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
         right.setOpaque(false);
 
-        Pill hudBtn = new Pill("HUD", hudOn ? GREEN : MUTED, CARD, 10);
+        hudBtn = new Pill("HUD", hudOn ? GREEN : MUTED, CARD, 10);
         hudBtn.setFont(new Font(FF, Font.BOLD, 11));
         hudBtn.setPreferredSize(new Dimension(56, 30));
         hudBtn.setToolTipText("Мини-плашка поверх всех окон с обратным отсчётом");
-        hudBtn.addActionListener(e -> {
-            hudOn = !hudOn;
-            hudBtn.setForeground(hudOn ? GREEN : MUTED);
-            hudBtn.repaint();
-            updateHud();
-            saveConfig();
-            toast(hudOn ? "HUD включён — плашка поверх окон, тащи её мышью" : "HUD выключен");
-        });
+        hudBtn.addActionListener(e -> setHud(!hudOn));
         right.add(hudBtn);
 
         Pill min = new Pill("–", MUTED, CARD, 10);
@@ -1131,6 +1128,17 @@ public class ProcessTimer {
             MenuItem show = new MenuItem("Открыть");
             show.addActionListener(e -> SwingUtilities.invokeLater(() -> { frame.setVisible(true); frame.toFront(); }));
             menu.add(show);
+
+            CheckboxMenuItem hudItem = new CheckboxMenuItem("HUD");
+            hudItem.setState(hudOn);
+            hudItem.addItemListener(e -> SwingUtilities.invokeLater(() -> setHud(hudItem.getState())));
+            hudTrayItem = hudItem;
+            menu.add(hudItem);
+
+            MenuItem stopAll = new MenuItem("Отключить все таймеры");
+            stopAll.addActionListener(e -> SwingUtilities.invokeLater(this::stopAllTimers));
+            menu.add(stopAll);
+
             menu.addSeparator();
             MenuItem exit = new MenuItem("Выход");
             exit.addActionListener(e -> { saveConfig(); System.exit(0); });
@@ -1141,6 +1149,29 @@ public class ProcessTimer {
             SystemTray.getSystemTray().add(icon);
             tray = icon;
         } catch (Exception ignored) {}
+    }
+
+    /** Включить/выключить HUD из любого места: кнопка в шапке или галочка в трее. */
+    private void setHud(boolean on) {
+        hudOn = on;
+        if (hudBtn != null) {
+            hudBtn.setForeground(hudOn ? GREEN : MUTED);
+            hudBtn.repaint();
+        }
+        if (hudTrayItem != null && hudTrayItem.getState() != hudOn) hudTrayItem.setState(hudOn);
+        updateHud();
+        saveConfig();
+        toast(hudOn ? "HUD включён — плашка поверх окон, тащи её мышью" : "HUD выключен");
+    }
+
+    /** Трей: снять все идущие таймеры, ничего не закрывая. */
+    private void stopAllTimers() {
+        int n = 0;
+        for (int i = 0; i < 3; i++) {
+            if (t[i].running) { cancelTimer(i); n++; }
+        }
+        if (n == 0) toast("Активных таймеров нет");
+        else toast("Отключено таймеров: " + n + " — процессы не закрыты");
     }
 
     private void hideToTray() {
@@ -1197,7 +1228,7 @@ public class ProcessTimer {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setColor(new Color(0x0D, 0x11, 0x0F));
         g.fillRoundRect(0, 0, size, size, size / 4, size / 4);
-        g.setColor(GREEN);
+        g.setColor(ICON);
         g.setStroke(new BasicStroke(size / 12f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.drawOval(size / 5, size / 5, size * 3 / 5, size * 3 / 5);
         g.drawLine(size / 2, size / 10, size / 2, size / 3);
@@ -1209,7 +1240,7 @@ public class ProcessTimer {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(GREEN);
+        g.setColor(ICON);
         g.fillOval(1, 1, size - 2, size - 2);
         g.setColor(new Color(0x0B0C10));
         g.setStroke(new BasicStroke(size / 9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
