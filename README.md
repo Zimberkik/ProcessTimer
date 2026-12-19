@@ -6,6 +6,10 @@
 
 ![Process Timer 2.0](https://raw.githubusercontent.com/Zimberkik/ProcessTimer/main/docs/screenshot.png)
 
+## 📸 Screenshot
+
+![ProcessTimer](screenshots/processtimer.png)
+
 ## Возможности
 
 - **Три таймера** (1, 2, 3) — независимые, с пресетами 5 / 15 / 30 / 60 минут и кнопками − / + для точной правки.
