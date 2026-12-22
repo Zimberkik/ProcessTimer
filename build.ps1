@@ -1,4 +1,4 @@
-﻿# ProcessTimer 2.0 — сборка (Java 25, FFM, без внешних библиотек)
+﻿# ProcessTimer 2.1 — сборка (Java 25, FFM, без внешних библиотек)
 # Использование:  .\build.ps1                — только собрать (dist\ProcessTimer)
 #                 .\build.ps1 -Install       — собрать и поставить в C:\Apps\ProcessTimer
 # Установщик (MSI + exe) собирается отдельно: powershell -File setup\build-setup.ps1
@@ -6,7 +6,7 @@ param(
     [switch]$Install,
     [string]$Jdk = 'C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot',
     [string]$AppDir = 'C:\Apps\ProcessTimer',
-    [string]$Version = '2.0.1'
+    [string]$Version = '2.1.0'
 )
 
 $ErrorActionPreference = 'Stop'

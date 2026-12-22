@@ -23,7 +23,7 @@ import javax.swing.plaf.basic.BasicScrollBarUI;
 import static java.lang.foreign.ValueLayout.*;
 
 /**
- * Process Timer 2.0 — три независимых таймера в одном окне.
+ * Process Timer 2.1 — три независимых таймера в одном окне.
  *
  * Главное отличие от 1.x: НИ ОДНОГО дочернего процесса.
  * Список окон берётся через Win32 EnumWindows (проект Panama / FFM, Java 22+),
@@ -91,6 +91,7 @@ public class ProcessTimer {
     private javax.swing.Timer ticker;
     private javax.swing.Timer scanner;
     private volatile boolean scanning = false;
+    private int aliveTick = 0;      // счётчик тиков: раз в секунду проверяем, живы ли цели
 
     private JWindow hud;
     private JPanel hudBox;
@@ -845,6 +846,10 @@ public class ProcessTimer {
 
     /** Отмена идущего таймера: все цели сняты — таймер просто выключается без закрытия процессов. */
     private void cancelTimer(int i) {
+        cancelTimer(i, "цели сняты, ничего не закрыто");
+    }
+
+    private void cancelTimer(int i, String reason) {
         TState s = t[i];
         s.running = false;
         s.closedFlash = false;
@@ -852,21 +857,63 @@ public class ProcessTimer {
         s.totalMs = 0;
         s.pids.clear();
         s.names.clear();
+        sel[i].clear();
         TimerCard c = cards[i];
         c.bar.repaint();
         refreshCardCounts();
         c.state.setText("отменён");
         c.state.setForeground(AMBER);
-        toast("Таймер " + (i + 1) + ": отменён — цели сняты, ничего не закрыто");
+        toast("Таймер " + (i + 1) + ": отменён — " + reason);
         updateHud();
+    }
+
+    private static boolean isAlive(long pid) {
+        return ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false);
+    }
+
+    private boolean anyRunning() {
+        for (TState s : t) if (s.running) return true;
+        return false;
+    }
+
+    /**
+     * Цель закрылась сама, пока таймер тикал. Убираем её из списка целей.
+     * Если целей не осталось — таймер отменяется (закрывать уже нечего).
+     *
+     * @return true, если таймер был отменён
+     */
+    private boolean pruneDeadTargets(int i) {
+        TState s = t[i];
+        int before = s.pids.size();
+        for (int k = s.pids.size() - 1; k >= 0; k--) {
+            long pid = s.pids.get(k);
+            if (!isAlive(pid)) {
+                s.pids.remove(k);
+                if (k < s.names.size()) s.names.remove(k);
+                sel[i].remove(pid);
+            }
+        }
+        if (s.pids.size() == before) return false;
+        if (s.pids.isEmpty()) {
+            cancelTimer(i, "цель закрылась раньше времени, закрывать нечего");
+            return true;
+        }
+        refreshCardCounts();
+        list.repaint();
+        updateHud();
+        toast("Таймер " + (i + 1) + ": часть целей закрылась сама · осталось: " + s.pids.size());
+        return false;
     }
 
     private void tick() {
         long now = System.currentTimeMillis();
+        boolean checkAlive = (++aliveTick % 5) == 0;   // ~ раз в секунду
         for (int i = 0; i < 3; i++) {
             TState s = t[i];
             TimerCard c = cards[i];
             if (s.running) {
+                // цель закрылась сама до нуля? убираем её; если целей не осталось — таймер снимается
+                if (checkAlive && pruneDeadTargets(i)) continue;
                 long left = s.endMs - now;
                 if (left <= 0) {
                     left = 0;
@@ -1001,6 +1048,7 @@ public class ProcessTimer {
             SwingUtilities.invokeLater(() -> {
                 allProcs.clear();
                 allProcs.addAll(found);
+                pruneDeadSelections();
                 rebuildModel();
                 scanning = false;
             });
@@ -1016,6 +1064,24 @@ public class ProcessTimer {
                     return n.endsWith(".exe") ? n.substring(0, n.length() - 4) : n;
                 })
                 .orElse("");
+    }
+
+    /** Мёртвые процессы уходят из выбора, чтобы счётчик целей не врал. */
+    private void pruneDeadSelections() {
+        boolean changed = false;
+        for (int k = 0; k < 3; k++) {
+            Iterator<Long> it = sel[k].iterator();
+            while (it.hasNext()) {
+                long pid = it.next();
+                // у идущего таймера этим занимается pruneDeadTargets
+                if (t[k].pids.contains(pid)) continue;
+                if (!isAlive(pid)) { it.remove(); changed = true; }
+            }
+        }
+        if (changed) {
+            refreshCardCounts();
+            if (list != null) list.repaint();
+        }
     }
 
     private void rebuildModel() {
@@ -1084,15 +1150,12 @@ public class ProcessTimer {
             hudBox.add(l);
             shown++;
         }
-        // ничего не запущено — показываем три приглушённые строки, чтобы плашку было видно и можно было перетащить
+        // ни один таймер не идёт — плашки нет вообще (появится, когда запустится таймер)
         if (shown == 0) {
-            for (int i = 0; i < 3; i++) {
-                JLabel l = new JLabel(String.format(Locale.ROOT, "%d  %s", i + 1, fmt2(Math.max(1, t[i].seconds))));
-                l.setFont(new Font("Consolas", Font.PLAIN, 10));
-                l.setForeground(new Color(255, 255, 255, 95));
-                l.setAlignmentX(Component.LEFT_ALIGNMENT);
-                hudBox.add(l);
-            }
+            hudBox.revalidate();
+            hudBox.repaint();
+            hud.setVisible(false);
+            return;
         }
         hudBox.revalidate();
         hudBox.repaint();
@@ -1161,7 +1224,9 @@ public class ProcessTimer {
         if (hudTrayItem != null && hudTrayItem.getState() != hudOn) hudTrayItem.setState(hudOn);
         updateHud();
         saveConfig();
-        toast(hudOn ? "HUD включён — плашка поверх окон, тащи её мышью" : "HUD выключен");
+        if (!hudOn) toast("HUD выключен");
+        else if (!anyRunning()) toast("HUD включён — плашка появится, когда запустится таймер");
+        else toast("HUD включён — плашка поверх окон, тащи её мышью");
     }
 
     /** Трей: снять все идущие таймеры, ничего не закрывая. */

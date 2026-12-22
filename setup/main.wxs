@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
 
-  <!-- Process Timer 2.0.0 — MSI с кастомным диалогом автозагрузки.
+  <!-- Process Timer 2.1.0 — MSI с кастомным диалогом автозагрузки.
        Собирается через setup\build-setup.ps1, оборачивается в exe (bundle.wxs). -->
 
   <Product Id="*"
